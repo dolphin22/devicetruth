@@ -1,203 +1,773 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Session risk check</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FraudLens — Single-file Risk Analysis</title>
 <style>
-:root{color-scheme:light;--bg:#eef2f4;--card:#fff;--ink:#14262f;--mute:#5b707b;--line:#cdd8de;--ok:#167a5b;--warn:#a96800;--bad:#b3261e}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1d25;--card:#172a34;--ink:#e6eef2;--mute:#93a9b5;--line:#2c4451;--ok:#4ccfa0;--warn:#f0b04a;--bad:#ff7b72}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
-main{max-width:880px;margin:auto;padding:20px 16px}
-h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:28px 0 8px}
-#verdict{margin-top:14px;padding:16px;background:var(--card);border-left:8px solid var(--c,var(--line))}
-#score{font-size:2.6rem;font-weight:700;color:var(--c)}
-table{width:100%;border-collapse:collapse;background:var(--card)}
-td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
-td:last-child{text-align:right;white-space:nowrap}
-.hit{color:var(--bad);font-weight:600}.clear{color:var(--ok)}.na{color:var(--warn)}
-small{color:var(--mute);display:block}
-form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-input,button{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
-button{cursor:pointer;font-weight:600}
-pre{background:var(--card);padding:12px;overflow:auto;font-size:12px}
+:root { --bg:#0b1120; --panel:#111a2e; --border:#24324a; --text:#e5edf7; --muted:#8fa3bf; --accent:#38bdf8; --danger:#ef4444; --warn:#f59e0b; --ok:#22c55e; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--text);
+  background:radial-gradient(circle at 15% 0%,rgba(56,189,248,.15),transparent 35%),radial-gradient(circle at 85% 10%,rgba(239,68,68,.12),transparent 30%),var(--bg); min-height:100vh; }
+.shell { max-width:1100px; margin:0 auto; padding:32px 20px 64px; }
+.top { display:flex; justify-content:space-between; gap:20px; align-items:flex-start; margin-bottom:24px; }
+.eyebrow { margin:0 0 6px; color:var(--accent); text-transform:uppercase; letter-spacing:.12em; font-size:.72rem; font-weight:700; }
+h1 { margin:0; font-size:clamp(2rem,5vw,3.4rem); letter-spacing:-.04em; }
+h2 { margin:0 0 6px; font-size:2rem; }
+h3 { margin:0 0 14px; font-size:1rem; }
+.sub { margin:8px 0 0; color:var(--muted); }
+.status { color:var(--muted); font-size:.82rem; text-align:right; white-space:nowrap; }
+.panel { background:rgba(17,26,46,.9); border:1px solid var(--border); border-radius:18px; padding:20px; margin-bottom:16px; box-shadow:0 20px 50px rgba(0,0,0,.22); backdrop-filter:blur(8px); }
+.hidden { display:none; }
+label { display:block; margin-bottom:10px; font-weight:700; }
+label span { color:var(--muted); font-weight:400; font-size:.86rem; }
+.row { display:flex; gap:10px; flex-wrap:wrap; }
+input { flex:1 1 320px; min-width:0; background:#0b1424; color:var(--text); border:1px solid var(--border); border-radius:12px; padding:13px 14px; font:inherit; outline:none; }
+input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(56,189,248,.15); }
+button { border:0; border-radius:12px; padding:13px 20px; background:var(--accent); color:#04111f; font:inherit; font-weight:800; cursor:pointer; }
+button:disabled { opacity:.55; cursor:wait; }
+button.secondary { background:transparent; color:var(--text); border:1px solid var(--border); }
+.hint { margin:10px 0 0; color:var(--muted); font-size:.8rem; }
+.score-card { display:flex; align-items:center; gap:24px; }
+.score-ring { width:132px; height:132px; flex:0 0 auto; border-radius:50%; display:grid; place-items:center; background:conic-gradient(var(--accent) 0deg,#1e293b 0deg); transition:background .3s ease; }
+.score-inner { width:102px; height:102px; border-radius:50%; background:var(--panel); display:grid; place-items:center; align-content:center; }
+.score-inner span { font-size:2.2rem; font-weight:900; line-height:1; }
+.score-inner small { color:var(--muted); }
+.verdict { margin:0; }
+.verdict.high { color:var(--danger); }
+.verdict.medium { color:var(--warn); }
+.verdict.low { color:var(--accent); }
+.verdict.clear { color:var(--ok); }
+.muted { color:var(--muted); }
+.badges { display:flex; flex-wrap:wrap; gap:8px; }
+.badge { border:1px solid var(--border); border-radius:999px; padding:7px 12px; font-size:.8rem; font-weight:700; }
+.badge.on { background:rgba(239,68,68,.16); border-color:rgba(239,68,68,.7); color:#fecaca; }
+.badge.off { opacity:.45; }
+.reasons { display:grid; gap:8px; }
+.reason { display:flex; justify-content:space-between; gap:16px; align-items:center; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:rgba(11,20,36,.55); }
+.reason div { display:flex; flex-direction:column; gap:3px; }
+.reason span { color:var(--muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; }
+.reason b { color:var(--danger); white-space:nowrap; }
+.network { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; }
+.kv { display:flex; justify-content:space-between; gap:12px; padding:11px 12px; border:1px solid var(--border); border-radius:12px; background:rgba(11,20,36,.55); }
+.kv span { color:var(--muted); font-size:.82rem; }
+.kv b { text-align:right; font-size:.84rem; overflow-wrap:anywhere; }
+.raw summary { cursor:pointer; font-weight:700; }
+pre { margin:14px 0 0; max-height:360px; overflow:auto; background:#07101d; border:1px solid var(--border); border-radius:12px; padding:14px; color:#b7d4f5; font-size:.78rem; line-height:1.55; }
+.error { color:#fecaca; }
+@media (max-width:700px) { .top { flex-direction:column; } .status { text-align:left; white-space:nowrap; } .score-card { flex-direction:column; align-items:flex-start; } button { width:100%; } }
 </style>
 </head>
 <body>
-<main>
-<h1>Session risk check</h1>
-<small>Client-side signals only. A bank server must verify before acting on them.</small>
-<div id="verdict" aria-live="polite"><span id="score">…</span><span> / 100 real-device trust</span><br><b id="label">Checking</b>
-<div id="sub"></div></div>
-<button id="motion" hidden>Run motion sensor test</button>
+<main class="shell">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Fraud analysis console · single-file build</p>
+      <h1>FraudLens</h1>
+      <p class="sub">Network anonymity · device emulator · spoofing risk · behavioral biometrics</p>
+    </div>
+    <div id="status" class="status">Ready</div>
+  </header>
 
-<h2>Device</h2><table id="dev"></table>
-<h2>VPN and proxy</h2><table id="net"></table>
+  <section class="panel">
+    <form id="scanForm">
+      <label for="ip">Target IP <span>(optional — leave blank to analyze your own browser)</span></label>
+      <div class="row">
+        <input id="ip" name="ip" placeholder="e.g. 185.220.101.1 (auto-geo via ipinfo.io)" autocomplete="off" />
+        <button type="submit" id="analyzeBtn">Analyze</button>
+        <button type="button" id="myIpBtn" class="secondary">Analyze my browser</button>
+      </div>
+      <p class="hint">Runs entirely in your browser. IP geolocation uses ipinfo.io (free tier, no key, CORS-enabled). For Tor/VPN/proxy detection, see the notes below the result.</p>
+    </form>
+  </section>
 
-<h2>Report</h2>
-<pre id="json"></pre>
+  <section id="summary" class="hidden">
+    <div class="score-card panel">
+      <div id="scoreRing" class="score-ring"><div class="score-inner"><span id="score">0</span><small>/100</small></div></div>
+      <div>
+        <p class="eyebrow">Risk verdict</p>
+        <h2 id="verdict">—</h2>
+        <p id="meta" class="muted"></p>
+      </div>
+    </div>
+    <div class="panel"><h3>Signals</h3><div id="badges" class="badges"></div></div>
+    <div class="panel"><h3>Layer scores</h3><div id="layers" class="network"></div></div>
+    <div class="panel"><h3>Why this score</h3><div id="reasons" class="reasons"></div></div>
+    <div class="panel"><h3>Network / geo</h3><div id="network" class="network"></div></div>
+    <details class="panel raw"><summary>Raw JSON</summary><pre id="raw"></pre></details>
+  </section>
 </main>
+
 <script>
-const report = {dev:{}, net:{}};
-const $ = id => document.getElementById(id);
+"use strict";
 
-// state: true = risk, false = passed, null = could not check, "na" = does not apply
-function add(group, key, name, state, detail, weight){
-  report[group][key] = {name, state, detail:String(detail), points: state === true ? weight : 0};
-  render();
-}
-function render(){
-  for (const g of ['dev','net']){
-    $(g).replaceChildren(...Object.values(report[g]).map(r => {
-      const tr = document.createElement('tr'), a = tr.insertCell(), b = tr.insertCell();
-      a.textContent = r.name;
-      const s = document.createElement('small'); s.textContent = r.detail; a.append(s);
-      b.textContent = r.state === null ? 'Unknown' : r.state === 'na' ? 'N/A' : r.state ? '-' + r.points : 'Pass';
-      b.className = r.state === null || r.state === 'na' ? 'na' : r.state ? 'hit' : 'clear';
-      return tr;
-    }));
+/* ============================================================
+ * Element refs
+ * ============================================================ */
+const $ = (id) => document.getElementById(id);
+const form = $("scanForm"), ipInput = $("ip"), analyzeBtn = $("analyzeBtn"), myIpBtn = $("myIpBtn");
+const summary = $("summary"), scoreEl = $("score"), scoreRing = $("scoreRing"), verdictEl = $("verdict");
+const metaEl = $("meta"), badgesEl = $("badges"), reasonsEl = $("reasons"), networkEl = $("network");
+const layersEl = $("layers"), rawEl = $("raw"), statusEl = $("status");
+
+/* ============================================================
+ * Behavioral tracker
+ * ============================================================ */
+const behavior = {
+  pageLoadedAt: performance.now(),
+  firstInteractionAt: null,
+  mouseMoves: 0,
+  mousePathPoints: [],
+  keyEvents: 0,
+  keyDwellSamples: [],
+  keyFlightSamples: [],
+  scrollEvents: 0,
+  scrollDepth: 0,
+  inputEventsTotal: 0,
+  inputEventsTrusted: 0,
+  rafSamples: 0,
+  rafDeltas: [],
+  lastKeyDown: null,
+  lastKeyTime: null,
+  _rafLast: null,
+};
+let behaviorStarted = false;
+
+function markFirstInteraction() {
+  if (behavior.firstInteractionAt === null) {
+    behavior.firstInteractionAt = performance.now() - behavior.pageLoadedAt;
   }
-  const all = Object.values(report).flatMap(Object.values);
-  const trust = list => Math.max(0, 100 - list.reduce((n,r) => n + r.points, 0));
-  const score = trust(all);
-  const unknown = all.filter(r => r.state === null).length;
-  const [label, c] = score <= 40 ? ['Likely not a real or clean device','--bad']
-    : score <= 70 ? ['Suspicious: verify further','--warn']
-    : ['Looks like a real device','--ok'];
-  $('score').textContent = score;
-  $('label').textContent = label;
-  $('sub').textContent = `Device ${trust(Object.values(report.dev))}/100, network ${trust(Object.values(report.net))}/100. Passed ${all.filter(r => r.state === false).length}, failed ${all.filter(r => r.state === true).length}, unknown ${unknown}.`;
-  $('verdict').style.setProperty('--c', `var(${c})`);
-  $('json').textContent = JSON.stringify({score, ...report}, null, 2);
 }
-
-// Device
-const ua = navigator.userAgent;
-const iosUA = /iPhone|iPad|iPod/.test(ua), mobile = iosUA || /Android/.test(ua);
-const gl = document.createElement('canvas').getContext('webgl');
-const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
-const gpu = gl ? String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : '';
-
-add('dev','auto','Automation flag', navigator.webdriver || /Headless/i.test(ua), `webdriver=${navigator.webdriver}`, 50);
-add('dev','vgpu','Virtual or software GPU', gpu ? /swiftshader|llvmpipe|softpipe|virtualbox|vmware|parallels|virgl|android emulator|paravirtual|basic render/i.test(gpu) : null, gpu || 'WebGL unavailable', 40);
-add('dev','gpuua','Desktop GPU behind a mobile user agent', !mobile ? 'na' : gpu ? /nvidia|geforce|radeon|intel|apple m\d/i.test(gpu) : null, gpu || 'WebGL unavailable', 35);
-add('dev','plat','Platform contradicts user agent', iosUA && /Mac|Win/.test(navigator.platform), `platform=${navigator.platform}`, 35);
-add('dev','touch','Mobile user agent without touch', mobile ? !navigator.maxTouchPoints : 'na', `touch points=${navigator.maxTouchPoints}`, 30);
-add('dev','sdk','Emulator build name', /sdk_gphone|Android SDK built for|google_sdk|Emulator/i.test(ua), ua, 50);
-if (navigator.userAgentData?.getHighEntropyValues)
-  navigator.userAgentData.getHighEntropyValues(['model']).then(v =>
-    add('dev','model','Emulator device model', /sdk|emulator/i.test(v.model), v.model || 'no model reported', 50)).catch(()=>{});
-
-// Deeper device checks
-const onMobile = v => mobile ? v : 'na';
-add('dev','pointer','No coarse (finger) pointer', onMobile(!matchMedia('(pointer:coarse)').matches), 'pointer media query', 20);
-const short = Math.min(screen.width, screen.height);
-add('dev','screen','Implausible phone or tablet screen', onMobile(short < 300 || short > 1100 || devicePixelRatio < 1.5), `${screen.width}x${screen.height} @${devicePixelRatio}`, 15);
-const cores = navigator.hardwareConcurrency, mem = navigator.deviceMemory;
-add('dev','cpu','Very few CPU cores', cores ? cores <= 2 : null, cores || 'not reported', 10);
-add('dev','ram','Very little memory', mem ? mem <= 2 : null, mem ? mem + ' GB (rounded by browser)' : 'not reported', 10);
-add('dev','lang','No language list', !navigator.languages?.length, navigator.languages?.join(', '), 15);
-const bots = Object.keys(window).filter(k => /^(cdc_|\$cdc_|__playwright|__pw|__puppeteer|_phantom|callPhantom|__nightmare|domAutomation|_selenium)/.test(k));
-add('dev','bot','Automation framework globals', bots.length > 0, bots.join(', ') || 'none found', 50);
-const fns = [Function.prototype.toString, HTMLCanvasElement.prototype.toDataURL, HTMLCanvasElement.prototype.getContext, CanvasRenderingContext2D.prototype.getImageData, window.WebGLRenderingContext?.prototype.getParameter].filter(Boolean);
-const patched = fns.filter(fn => !/\[native code\]/.test(Function.prototype.toString.call(fn))).map(fn => fn.name);
-const own = Object.getOwnPropertyNames(navigator);
-add('dev','hook','Browser APIs overridden (spoofing)', patched.length + own.length > 0, [...patched, ...own].join(', ') || 'native', 30);
-const cv = document.createElement('canvas'); cv.width = cv.height = 16;
-const cx = cv.getContext('2d', {willReadFrequently:true});
-if (cx){
-  cx.fillStyle = '#336699'; cx.fillRect(0,0,16,16);
-  const noisy = cx.getImageData(0,0,16,16).data.some((v,i) => Math.abs(v - [51,102,153,255][i % 4]) > 1);
-  add('dev','canvas','Canvas noise injected', noisy, 'solid colour read-back', 25);
-} else add('dev','canvas','Canvas noise check', null, 'no 2D context', 0);
-try{
-  const url = URL.createObjectURL(new Blob(['postMessage([navigator.userAgent,navigator.platform,navigator.hardwareConcurrency,navigator.language])'], {type:'text/javascript'}));
-  const w = new Worker(url);
-  w.onmessage = e => {
-    const main = [ua, navigator.platform, cores, navigator.language];
-    const bad = ['userAgent','platform','cores','language'].filter((_,i) => e.data[i] !== main[i]);
-    add('dev','worker','Worker and page disagree', bad.length > 0, bad.join(', ') || 'consistent', 30); w.terminate();
-  };
-  w.onerror = () => add('dev','worker','Worker consistency', null, 'worker blocked', 0);
-  w.postMessage(0);
-}catch(e){ add('dev','worker','Worker consistency', null, e.message, 0); }
-if (navigator.mediaDevices?.enumerateDevices)
-  navigator.mediaDevices.enumerateDevices().then(list =>
-    add('dev','cam','No camera on a mobile device', onMobile(!list.some(d => d.kind === 'videoinput')), list.map(d => d.kind).join(', ') || 'none listed', 20))
-    .catch(e => add('dev','cam','Camera presence', null, e.message, 0));
-else add('dev','cam','Camera presence', null, 'API unavailable (needs localhost or HTTPS)', 0);
-if (navigator.getBattery)
-  navigator.getBattery().then(b => add('dev','bat','Battery fixed at 100% and charging', onMobile(b.charging && b.level === 1), `${Math.round(b.level*100)}%, charging=${b.charging}`, 10)).catch(()=>{});
-else add('dev','bat','Battery status', null, 'not exposed by this browser', 0);
-
-// Motion: a real handheld sensor always has some noise
-function motionTest(){
-  const seen = [];
-  const read = e => { const a = e.accelerationIncludingGravity; if (a?.x != null) seen.push(`${a.x},${a.y},${a.z}`); };
-  addEventListener('devicemotion', read);
-  add('dev','motion','Motion sensor', null, 'sampling for 3 s', 0);
-  setTimeout(() => {
-    removeEventListener('devicemotion', read);
-    const distinct = new Set(seen).size;
-    add('dev','motion','Missing or frozen motion sensor', distinct < 3, `${seen.length} samples, ${distinct} distinct`, 30);
-  }, 3000);
-}
-if (!mobile) add('dev','motion','Motion sensor', 'na', 'mobile only', 0);
-else if (typeof DeviceMotionEvent?.requestPermission === 'function'){
-  add('dev','motion','Motion sensor', null, 'tap the button to test', 0);
-  $('motion').hidden = false;
-  $('motion').onclick = async () => {
-    try{
-      if (await DeviceMotionEvent.requestPermission() === 'granted') motionTest();
-      else add('dev','motion','Motion sensor', null, 'permission denied', 0);
-    }catch(e){ add('dev','motion','Motion sensor', null, e.message, 0); }
-  };
-} else if (window.DeviceMotionEvent) motionTest();
-else add('dev','motion','Motion sensor', null, 'API unavailable', 0);
-
-// Network
-async function publicIPviaSTUN(){
-  const pc = new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-  const ips = new Set();
-  pc.createDataChannel('x');
-  pc.onicecandidate = e => {
-    const p = e.candidate?.candidate.split(' ');
-    if (p && p[7] === 'srflx') ips.add(p[4]);
-  };
-  await pc.setLocalDescription(await pc.createOffer());
-  await new Promise(r => setTimeout(r, 3000));
-  pc.close();
-  return [...ips];
-}
-async function network(){
-  let d;
-  try{
-    const res = await fetch('https://api.ipapi.is/', {signal:AbortSignal.timeout(8000)});
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    d = await res.json();
-  }catch(e){
-    add('net','api','IP reputation lookup', null, 'Failed: ' + e.message + '. Serve over localhost or HTTPS and disable blockers.', 0);
-    return;
+function trackMouse(e) {
+  markFirstInteraction();
+  behavior.mouseMoves += 1;
+  behavior.inputEventsTotal += 1;
+  if (e.isTrusted) behavior.inputEventsTrusted += 1;
+  if (behavior.mousePathPoints.length < 2000) {
+    behavior.mousePathPoints.push([e.clientX, e.clientY, performance.now()]);
   }
-  const who = `${d.ip}, ${d.company?.name || 'unknown network'}, ${d.location?.country || '?'}`;
-  add('net','vpn','Known VPN', !!d.is_vpn, who, 35);
-  add('net','tor','Tor exit node', !!d.is_tor, who, 60);
-  add('net','proxy','Known proxy', !!d.is_proxy, who, 35);
-  add('net','dc','Datacenter IP', !!d.is_datacenter, who, 20);
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone, iptz = d.location?.timezone;
-  const offset = z => new Date().toLocaleString('en-US',{timeZone:z});
-  let diff = null;
-  try{ if (iptz) diff = offset(tz) !== offset(iptz); }catch{}
-  add('net','tz','Device and IP time zones differ', diff, `device ${tz}, IP ${iptz || 'unknown'}`, 20);
-  try{
-    const v6 = d.ip.includes(':');
-    const same = (await publicIPviaSTUN()).filter(ip => ip.includes(':') === v6);
-    add('net','rtc','WebRTC address differs from web address', same.length ? !same.includes(d.ip) : null, same.join(', ') || 'no comparable address', 30);
-  }catch(e){ add('net','rtc','WebRTC address check', null, e.message, 0); }
 }
-network();
+function trackKeyDown(e) {
+  markFirstInteraction();
+  behavior.keyEvents += 1;
+  behavior.inputEventsTotal += 1;
+  if (e.isTrusted) behavior.inputEventsTrusted += 1;
+  const now = performance.now();
+  if (behavior.lastKeyTime !== null) {
+    behavior.keyFlightSamples.push(now - behavior.lastKeyTime);
+  }
+  behavior.lastKeyDown = now;
+  behavior.lastKeyTime = now;
+}
+function trackKeyUp() {
+  const now = performance.now();
+  if (behavior.lastKeyDown !== null) {
+    behavior.keyDwellSamples.push(now - behavior.lastKeyDown);
+    behavior.lastKeyDown = null;
+  }
+  behavior.lastKeyTime = now;
+}
+function trackScroll() {
+  markFirstInteraction();
+  behavior.scrollEvents += 1;
+  const doc = document.documentElement;
+  const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+  behavior.scrollDepth = Math.max(behavior.scrollDepth, window.scrollY / max);
+}
+function trackClick(e) {
+  markFirstInteraction();
+  behavior.inputEventsTotal += 1;
+  if (e.isTrusted) behavior.inputEventsTrusted += 1;
+}
+function startBehaviorTracking() {
+  if (behaviorStarted) return;
+  behaviorStarted = true;
+  window.addEventListener("mousemove", trackMouse, { passive: true });
+  window.addEventListener("keydown", trackKeyDown, { passive: true });
+  window.addEventListener("keyup", trackKeyUp, { passive: true });
+  window.addEventListener("scroll", trackScroll, { passive: true });
+  window.addEventListener("click", trackClick, { passive: true });
+  const tick = (now) => {
+    if (behavior._rafLast !== null) {
+      const d = now - behavior._rafLast;
+      if (behavior.rafDeltas.length < 500) behavior.rafDeltas.push(d);
+      behavior.rafSamples += 1;
+    }
+    behavior._rafLast = now;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
 
+/* ============================================================
+ * Helpers
+ * ============================================================ */
+function escapeHtml(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+function simpleHash(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(16);
+}
+function getCanvasHash() {
+  try {
+    const c = document.createElement("canvas");
+    c.width = 220; c.height = 40;
+    const x = c.getContext("2d");
+    if (!x) return "unavailable";
+    x.textBaseline = "top";
+    x.font = "14px Arial";
+    x.fillStyle = "#f60"; x.fillRect(0, 0, 220, 40);
+    x.fillStyle = "#069"; x.fillText("FraudLens fingerprint", 2, 2);
+    return simpleHash(c.toDataURL());
+  } catch { return "unavailable"; }
+}
+function getWebglInfo() {
+  try {
+    const c = document.createElement("canvas");
+    const g = c.getContext("webgl") || c.getContext("experimental-webgl");
+    if (!g) return { vendor: "", renderer: "", precision: null };
+    const e = g.getExtension("WEBGL_debug_renderer_info");
+    const vs = g.getShaderPrecisionFormat(g.VERTEX_SHADER, g.HIGH_FLOAT);
+    const fs = g.getShaderPrecisionFormat(g.FRAGMENT_SHADER, g.HIGH_FLOAT);
+    const label = (p) => (p && p.precision > 0 ? (p.precision >= 23 ? "highp" : "mediump") : "lowp");
+    return {
+      vendor: e ? g.getParameter(e.UNMASKED_VENDOR_WEBGL) : "",
+      renderer: e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "",
+      precision: { vertex: label(vs), fragment: label(fs) },
+    };
+  } catch { return { vendor: "", renderer: "", precision: null }; }
+}
+function getWebRtcIps(timeout = 1200) {
+  return new Promise(resolve => {
+    if (typeof RTCPeerConnection === "undefined") return resolve([]);
+    const ips = new Set();
+    let pc, done = false, timer;
+    const fin = () => {
+      if (done) return; done = true;
+      if (timer) clearTimeout(timer);
+      try { pc?.close(); } catch {}
+      resolve([...ips]);
+    };
+    timer = setTimeout(fin, timeout);
+    try { pc = new RTCPeerConnection({ iceServers: [] }); }
+    catch { fin(); return; }
+    pc.onicecandidate = e => {
+      if (!e.candidate) return fin();
+      const p = e.candidate.candidate.split(" ");
+      const a = p[4];
+      if (a && !a.endsWith(".local") && a !== "0.0.0.0") ips.add(a);
+    };
+    pc.createDataChannel("fraud-lens");
+    pc.createOffer().then(o => pc.setLocalDescription(o)).catch(fin);
+  });
+}
+
+function mean(arr) { return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0; }
+function stddev(arr) {
+  if (arr.length < 2) return 0;
+  const m = mean(arr);
+  return Math.sqrt(arr.reduce((s, x) => s + (x - m) ** 2, 0) / arr.length);
+}
+function mouseEntropy(points) {
+  if (points.length < 3) return 0;
+  const steps = [];
+  for (let i = 1; i < points.length; i++) {
+    const dx = points[i][0] - points[i - 1][0];
+    const dy = points[i][1] - points[i - 1][1];
+    steps.push(Math.hypot(dx, dy));
+  }
+  const total = steps.reduce((a, b) => a + b, 0);
+  if (total === 0) return 0;
+  const buckets = new Array(16).fill(0);
+  const maxStep = Math.max(...steps) + 1;
+  for (const s of steps) {
+    const idx = Math.min(15, Math.floor((s / maxStep) * 16));
+    buckets[idx]++;
+  }
+  let ent = 0;
+  for (const b of buckets) {
+    if (b > 0) {
+      const p = b / steps.length;
+      ent -= p * Math.log2(p);
+    }
+  }
+  return Math.min(1, ent / 4);
+}
+function snapshotBehavior() {
+  const rafTail = behavior.rafDeltas.slice(-120);
+  return {
+    pageAgeMs: performance.now() - behavior.pageLoadedAt,
+    timeToFirstInteractionMs: behavior.firstInteractionAt ?? 0,
+    mouseMoves: behavior.mouseMoves,
+    mousePathEntropy: mouseEntropy(behavior.mousePathPoints),
+    keyEvents: behavior.keyEvents,
+    keyDwellMeanMs: mean(behavior.keyDwellSamples),
+    keyFlightMeanMs: mean(behavior.keyFlightSamples),
+    scrollEvents: behavior.scrollEvents,
+    scrollDepth: behavior.scrollDepth,
+    rafSamples: rafTail.length,
+    rafStdDevMs: stddev(rafTail),
+  };
+}
+
+/* ============================================================
+ * IP geolocation (ipinfo.io free tier, CORS-enabled)
+ * ============================================================ */
+async function lookupGeo(ip) {
+  try {
+    const url = ip ? `https://ipinfo.io/${encodeURIComponent(ip)}/json` : "https://ipinfo.io/json";
+    const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    return {
+      geo: {
+        country: data.country || "",
+        region: data.region || "",
+        city: data.city || "",
+        org: data.org || "",
+        timezone: data.timezone || "",
+        loc: data.loc || "",
+        ip: data.ip || ip || "",
+      },
+      errors: [],
+    };
+  } catch (err) {
+    return { geo: {}, errors: [`ipinfo: ${err.message}`] };
+  }
+}
+
+/* ============================================================
+ * Signal collection
+ * ============================================================ */
+async function collectSignals() {
+  const gl = getWebglInfo();
+  const webrtcIps = await getWebRtcIps();
+  return {
+    userAgent: navigator.userAgent || "",
+    platform: navigator.platform || "",
+    vendor: navigator.vendor || "",
+    language: navigator.language || "",
+    languages: Array.from(navigator.languages || []),
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+    timezoneOffset: new Date().getTimezoneOffset(),
+    screen: {
+      width: screen.width, height: screen.height,
+      availWidth: screen.availWidth, availHeight: screen.availHeight,
+      colorDepth: screen.colorDepth,
+    },
+    deviceMemory: Number(navigator.deviceMemory || 0),
+    hardwareConcurrency: Number(navigator.hardwareConcurrency || 0),
+    maxTouchPoints: Number(navigator.maxTouchPoints || 0),
+    touchSupport: "ontouchstart" in window || Number(navigator.maxTouchPoints || 0) > 0,
+    webdriver: Boolean(navigator.webdriver),
+    pluginsLength: navigator.plugins ? navigator.plugins.length : 0,
+    hasChromeObject: Boolean(window.chrome),
+    webglVendor: gl.vendor,
+    webglRenderer: gl.renderer,
+    shaderPrecision: gl.precision,
+    canvasHash: getCanvasHash(),
+    webrtcIps,
+    userAgentData: navigator.userAgentData
+      ? {
+          mobile: Boolean(navigator.userAgentData.mobile),
+          platform: navigator.userAgentData.platform || "",
+          brands: Array.from(navigator.userAgentData.brands || []),
+        }
+      : null,
+    inputEvents: {
+      total: behavior.inputEventsTotal,
+      trusted: behavior.inputEventsTrusted,
+    },
+    behavior: snapshotBehavior(),
+  };
+}
+
+/* ============================================================
+ * Scoring — layered, mirroring server.js v2
+ * ============================================================ */
+const WEIGHTS = {
+  tor: 60, vpn: 35, proxy: 30, relay: 25, hosting: 15,
+  abuse: 15, bot: 25, fraud: 15,
+  emulator: 40, simulator: 35, automation: 50, spoofing: 35,
+  consistency: 30,
+  timezone: 10, language: 5, webrtc: 20,
+  behavior: 30,
+  plausibility: 20,
+  velocity: 35,
+};
+
+function add(reasons, code, label, weight, category) {
+  reasons.push({ code, label, weight, category });
+}
+
+function checkConsistency(client) {
+  const hits = [];
+  const uaData = client.userAgentData || null;
+  const ua = String(client.userAgent || "");
+
+  if (uaData && Array.isArray(uaData.brands) && uaData.brands.length > 0) {
+    const uaBrands = uaData.brands.map(b => (b.brand || "").toLowerCase()).join(",");
+    if (uaBrands.includes("chromium") && !/chrome\//.test(ua.toLowerCase())) {
+      hits.push("navigator.userAgentData claims Chromium but UA has no Chrome token");
+    }
+    if (uaBrands.includes("google chrome") && !/chrome\//.test(ua.toLowerCase())) {
+      hits.push("navigator.userAgentData claims Chrome but UA string disagrees");
+    }
+  }
+
+  const renderer = String(client.webglRenderer || "").toLowerCase();
+  const precision = client.shaderPrecision || null;
+  if (renderer && /(intel|nvidia|amd|radeon|apple|adreno|mali)/.test(renderer)) {
+    if (precision && precision.fragment === "lowp") {
+      hits.push("WebGL claims hardware GPU but shader precision is low");
+    }
+  }
+
+  if (client.inputEvents && client.inputEvents.total > 0 && client.inputEvents.trusted === 0) {
+    hits.push("All observed input events are untrusted (synthetic)");
+  }
+
+  return hits;
+}
+
+function checkBehavior(client) {
+  const hits = [];
+  const b = client.behavior || {};
+  const tti = Number(b.timeToFirstInteractionMs || 0);
+  const mouseMoves = Number(b.mouseMoves || 0);
+  const mouseEntropy = Number(b.mousePathEntropy || 0);
+  const keyEvents = Number(b.keyEvents || 0);
+  const keyDwellMean = Number(b.keyDwellMeanMs || 0);
+  const keyFlightMean = Number(b.keyFlightMeanMs || 0);
+  const scrollEvents = Number(b.scrollEvents || 0);
+  const rafSamples = Number(b.rafSamples || 0);
+  const rafStdDev = Number(b.rafStdDevMs || 0);
+
+  if (tti === 0 && Number(b.pageAgeMs || 0) > 5000) {
+    hits.push("Page idle with no first interaction");
+  }
+  if (tti > 0 && tti < 150) {
+    hits.push(`First interaction unusually fast (${tti}ms)`);
+  }
+  if (mouseMoves > 0 && mouseEntropy < 0.15) {
+    hits.push(`Mouse path entropy very low (${mouseEntropy.toFixed(2)})`);
+  }
+  if (mouseMoves > 0 && mouseEntropy > 0.98) {
+    hits.push("Mouse path entropy suspiciously perfect (synthetic)");
+  }
+  if (keyEvents >= 5 && keyDwellMean > 0 && (keyDwellMean < 15 || keyDwellMean > 400)) {
+    hits.push(`Keystroke dwell outside human range (${keyDwellMean}ms)`);
+  }
+  if (keyEvents >= 5 && keyFlightMean > 0 && (keyFlightMean < 20 || keyFlightMean > 600)) {
+    hits.push(`Keystroke flight outside human range (${keyFlightMean}ms)`);
+  }
+  if (rafSamples >= 30 && rafStdDev < 0.4) {
+    hits.push(`requestAnimationFrame timing suspiciously regular (sigma=${rafStdDev.toFixed(2)}ms)`);
+  }
+  if (Number(b.scrollDepth || 0) > 0.5 && scrollEvents < 3) {
+    hits.push("Large scroll depth with very few scroll events");
+  }
+
+  return hits;
+}
+
+function checkPlausibility(client) {
+  const hits = [];
+  const ua = String(client.userAgent || "");
+  const mobileUa = /android|iphone|ipad|ipod|mobile/.test(ua.toLowerCase());
+
+  if (!mobileUa && /chrome\//.test(ua.toLowerCase()) && Number(client.pluginsLength || 0) === 0) {
+    hits.push("Fingerprint lacks normal browser plugins");
+  }
+  if (client.canvasHash === "unavailable") {
+    hits.push("Canvas rendering unavailable");
+  }
+  const w = Number(client.screen?.width || 0);
+  const h = Number(client.screen?.height || 0);
+  if (w > 0 && h > 0 && w === h) {
+    hits.push("Square screen dimensions (unusual)");
+  }
+  if (!Array.isArray(client.languages) || client.languages.length === 0) {
+    hits.push("navigator.languages empty");
+  }
+  if (Boolean(client.touchSupport) && !mobileUa) {
+    hits.push("Touch support reported on non-mobile UA");
+  }
+
+  return hits;
+}
+
+function analyze({ ip, geoData, client }) {
+  const reasons = [];
+  const flags = {
+    tor: false, vpn: false, proxy: false, relay: false, hosting: false,
+    emulator: false, simulator: false, spoofing: false, automation: false,
+    timezoneMismatch: false, languageMismatch: false, webrtcMismatch: false,
+    consistencyIssue: false, behaviorIssue: false, implausible: false, velocityIssue: false,
+  };
+
+  const geo = geoData.geo || {};
+  const ua = String(client.userAgent || "");
+  const uaL = ua.toLowerCase();
+  const platform = String(client.platform || "").toLowerCase();
+  const mobileUa = /android|iphone|ipad|ipod|mobile/.test(uaL);
+
+  /* Layer 1: NETWORK (in browser we can only infer from UA/geo) */
+  const networkReasons = [];
+  if (/tor browser|tor\//.test(uaL)) {
+    flags.tor = true;
+    networkReasons.push(["tor", "Tor Browser user agent", WEIGHTS.tor]);
+  }
+  const networkScore = Math.min(100, networkReasons.reduce((s, r) => s + r[2], 0));
+  for (const [code, label, weight] of networkReasons) add(reasons, code, label, weight, "network");
+
+  /* Layer 2: CLIENT */
+  const clientReasons = [];
+  const emulatorHit = ["bluestacks","genymotion","noxplayer","nox","ldplayer","memu","android emulator","sdk_gphone","goldfish","ranchu","vbox86","emulator"].find(k => uaL.includes(k));
+  if (emulatorHit) { flags.emulator = true; clientReasons.push(["emulator", `Emulator keyword in UA: ${emulatorHit}`, WEIGHTS.emulator]); }
+
+  const simulatorHit = ["simulator","ios simulator"].find(k => uaL.includes(k));
+  if (simulatorHit) { flags.simulator = true; clientReasons.push(["simulator", "Simulator keyword in UA", WEIGHTS.simulator]); }
+
+  if (client.webdriver || /headlesschrome|phantomjs|selenium|puppeteer|playwright/.test(uaL)) {
+    flags.automation = true;
+    clientReasons.push(["automation", "Automation/headless browser indicator", WEIGHTS.automation]);
+  }
+  if (!ua || ua.length < 20) {
+    flags.automation = true;
+    clientReasons.push(["automation", "Missing or unusually short user agent", 30]);
+  }
+
+  const uaPlatform = /windows/.test(uaL) ? "windows" : /macintosh|mac os x/.test(uaL) ? "mac" : /linux/.test(uaL) ? "linux" : /android/.test(uaL) ? "android" : /iphone|ipad|ipod/.test(uaL) ? "ios" : "";
+  const plat = platform.includes("win") ? "windows" : platform.includes("mac") ? "mac" : platform.includes("linux") ? "linux" : platform.includes("android") ? "android" : platform.includes("iphone") || platform.includes("ipad") ? "ios" : "";
+  if (uaPlatform && plat && uaPlatform !== plat) {
+    flags.spoofing = true;
+    clientReasons.push(["spoofing", `User-Agent says ${uaPlatform}, but navigator.platform says ${plat}`, WEIGHTS.spoofing]);
+  }
+  if (mobileUa && Number(client.maxTouchPoints || 0) === 0) {
+    flags.emulator = true;
+    clientReasons.push(["emulator", "Mobile UA but no touch points", 30]);
+  }
+  if (mobileUa && Number(client.screen?.width || 0) >= 1800) {
+    flags.spoofing = true;
+    clientReasons.push(["spoofing", "Desktop-sized screen with mobile UA", 15]);
+  }
+  if (uaL.includes("chrome/") && client.hasChromeObject === false) {
+    flags.spoofing = true;
+    clientReasons.push(["spoofing", "Chrome UA but window.chrome is missing", 15]);
+  }
+  if (!mobileUa && uaL.includes("chrome/") && Number(client.pluginsLength || 0) === 0) {
+    clientReasons.push(["spoofing", "Desktop Chrome with zero plugins", 10]);
+  }
+  const renderer = String(client.webglRenderer || "").toLowerCase();
+  if (/(swiftshader|llvmpipe|software|vmware|virtualbox|parallels|mesa offscreen)/.test(renderer)) {
+    flags.emulator = true;
+    clientReasons.push(["emulator", "Virtualized/software WebGL renderer", 25]);
+  }
+  if (Number(client.hardwareConcurrency || 0) <= 1 || Number(client.deviceMemory || 0) === 0) {
+    flags.emulator = true;
+    clientReasons.push(["emulator", "Unusual hardware profile", 10]);
+  }
+  const clientScore = Math.min(100, clientReasons.reduce((s, r) => s + r[2], 0));
+  for (const [code, label, weight] of clientReasons) add(reasons, code, label, weight, "client");
+
+  /* Layer 3: CONSISTENCY */
+  const consistencyHits = checkConsistency(client);
+  const consistencyScore = consistencyHits.length ? Math.min(100, consistencyHits.length * WEIGHTS.consistency) : 0;
+  if (consistencyHits.length) {
+    flags.consistencyIssue = true;
+    for (const h of consistencyHits) add(reasons, "consistency", h, WEIGHTS.consistency, "consistency");
+  }
+
+  /* Layer 4: CONTEXT */
+  const contextReasons = [];
+  if (geo.timezone && client.timezone && geo.timezone !== client.timezone) {
+    flags.timezoneMismatch = true;
+    contextReasons.push(["timezone", `Device timezone ${client.timezone} vs IP timezone ${geo.timezone}`, WEIGHTS.timezone]);
+  }
+  const langCountry = String(client.language || "").split("-")[1]?.toUpperCase();
+  const ipCountry = String(geo.country || "").toUpperCase();
+  if (langCountry && ipCountry && langCountry !== ipCountry && !["US","GB","CA","AU"].includes(langCountry)) {
+    flags.languageMismatch = true;
+    contextReasons.push(["language", `Browser language ${client.language} vs IP country ${ipCountry}`, WEIGHTS.language]);
+  }
+  const webrtcIps = Array.isArray(client.webrtcIps) ? client.webrtcIps : [];
+  const webrtcPublic = webrtcIps.filter(c => !/^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[0-1])\.|fc|fd|fe80:)/i.test(c));
+  if (webrtcPublic.length && geo.ip && !webrtcPublic.includes(geo.ip)) {
+    flags.webrtcMismatch = true;
+    contextReasons.push(["webrtc", `WebRTC exposes different public IP: ${webrtcPublic.join(", ")}`, WEIGHTS.webrtc]);
+  }
+  const contextScore = Math.min(100, contextReasons.reduce((s, r) => s + r[2], 0));
+  for (const [code, label, weight] of contextReasons) add(reasons, code, label, weight, "context");
+
+  /* Layer 5: BEHAVIOR */
+  const behaviorHits = checkBehavior(client);
+  const behaviorScore = behaviorHits.length ? Math.min(100, behaviorHits.length * WEIGHTS.behavior) : 0;
+  if (behaviorHits.length) {
+    flags.behaviorIssue = true;
+    for (const h of behaviorHits) add(reasons, "behavior", h, WEIGHTS.behavior, "behavior");
+  }
+
+  /* Layer 6: PLAUSIBILITY */
+  const plausibilityHits = checkPlausibility(client);
+  const plausibilityScore = plausibilityHits.length ? Math.min(100, plausibilityHits.length * WEIGHTS.plausibility) : 0;
+  if (plausibilityHits.length) {
+    flags.implausible = true;
+    for (const h of plausibilityHits) add(reasons, "plausibility", h, WEIGHTS.plausibility, "plausibility");
+  }
+
+  /* Layer 7: VELOCITY (no server store in single-file; kept as 0) */
+  const velocityScore = 0;
+
+  /* Combine: max-of-layers + 0.3 * sum of others */
+  const layerScores = {
+    network: networkScore,
+    client: clientScore,
+    consistency: consistencyScore,
+    context: contextScore,
+    behavior: behaviorScore,
+    plausibility: plausibilityScore,
+    velocity: velocityScore,
+  };
+  const maxLayer = Math.max(...Object.values(layerScores));
+  const sumOthers = Object.values(layerScores).reduce((s, v) => s + v, 0) - maxLayer;
+  const combined = Math.min(100, maxLayer + 0.3 * sumOthers);
+
+  const score = Math.round(combined);
+  const verdict = score >= 70 ? "HIGH" : score >= 40 ? "MEDIUM" : score >= 20 ? "LOW" : "CLEAR";
+
+  return {
+    ip: geo.ip || ip || "(unknown)",
+    score, verdict, flags,
+    layerScores,
+    reasons: reasons.sort((a, b) => b.weight - a.weight),
+    network: {
+      tor: flags.tor, vpn: flags.vpn, proxy: flags.proxy,
+      relay: flags.relay, hosting: flags.hosting,
+      service: "", providers: ["ipinfo-geo (browser)"],
+      errors: geoData.errors,
+    },
+    geo,
+    generatedAt: new Date().toISOString(),
+  };
+}
+
+/* ============================================================
+ * Rendering
+ * ============================================================ */
+function setLoading(l) {
+  analyzeBtn.disabled = l;
+  analyzeBtn.textContent = l ? "Analyzing…" : "Analyze";
+}
+function showError(m) {
+  summary.classList.remove("hidden");
+  verdictEl.textContent = "Error";
+  verdictEl.className = "verdict high";
+  scoreEl.textContent = "!";
+  metaEl.textContent = m;
+  badgesEl.innerHTML = "";
+  layersEl.innerHTML = "";
+  reasonsEl.innerHTML = `<p class="error">${escapeHtml(m)}</p>`;
+  networkEl.innerHTML = "";
+  rawEl.textContent = "";
+}
+function render(d) {
+  summary.classList.remove("hidden");
+  const color = d.verdict === "HIGH" ? "#ef4444"
+    : d.verdict === "MEDIUM" ? "#f59e0b"
+    : d.verdict === "LOW" ? "#38bdf8" : "#22c55e";
+  scoreEl.textContent = d.score;
+  scoreRing.style.background = `conic-gradient(${color} ${d.score * 3.6}deg, #1e293b 0deg)`;
+  verdictEl.textContent = d.verdict;
+  verdictEl.className = `verdict ${d.verdict.toLowerCase()}`;
+
+  const bits = [d.geo?.city, d.geo?.country, d.geo?.org].filter(Boolean);
+  metaEl.textContent = `${bits.join(" · ") || "No geo data"} · ${new Date(d.generatedAt).toLocaleString()}`;
+
+  const badges = [
+    ["Tor", d.flags.tor], ["VPN", d.flags.vpn], ["Proxy", d.flags.proxy],
+    ["Relay", d.flags.relay], ["Hosting", d.flags.hosting],
+    ["Emulator", d.flags.emulator], ["Simulator", d.flags.simulator],
+    ["Spoofing", d.flags.spoofing], ["Automation", d.flags.automation],
+    ["Consistency", d.flags.consistencyIssue], ["Behavior", d.flags.behaviorIssue],
+    ["Plausibility", d.flags.implausible], ["Velocity", d.flags.velocityIssue],
+  ];
+  badgesEl.innerHTML = badges
+    .map(([l, o]) => `<span class="badge ${o ? "on" : "off"}">${l}</span>`).join("");
+
+  const layerRows = [
+    ["Network", d.layerScores.network],
+    ["Client", d.layerScores.client],
+    ["Consistency", d.layerScores.consistency],
+    ["Context", d.layerScores.context],
+    ["Behavior", d.layerScores.behavior],
+    ["Plausibility", d.layerScores.plausibility],
+    ["Velocity", d.layerScores.velocity],
+  ];
+  layersEl.innerHTML = layerRows
+    .map(([k, v]) => `<div class="kv"><span>${escapeHtml(k)}</span><b>${v}</b></div>`)
+    .join("");
+
+  reasonsEl.innerHTML = d.reasons.length
+    ? d.reasons.map(r => `
+        <div class="reason">
+          <div><strong>${escapeHtml(r.label)}</strong><span>${escapeHtml(r.category)}</span></div>
+          <b>+${r.weight}</b>
+        </div>`).join("")
+    : '<p class="muted">No significant risk signals.</p>';
+
+  const rows = [
+    ["IP", d.ip],
+    ["Country", d.geo?.country || "—"],
+    ["City", d.geo?.city || "—"],
+    ["Org / ISP", d.geo?.org || "—"],
+    ["Timezone", d.geo?.timezone || "—"],
+    ["Anonymizer", d.network?.service || "—"],
+    ["Providers", (d.network?.providers || []).join(", ") || "—"],
+  ];
+  networkEl.innerHTML = rows
+    .map(([k, v]) => `<div class="kv"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`)
+    .join("");
+
+  rawEl.textContent = JSON.stringify(d, null, 2);
+}
+
+/* ============================================================
+ * Wiring
+ * ============================================================ */
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  setLoading(true);
+  statusEl.textContent = "Collecting signals…";
+  try {
+    const signals = await collectSignals();
+    const ip = ipInput.value.trim();
+    statusEl.textContent = "Looking up geo…";
+    const geoData = await lookupGeo(ip);
+    statusEl.textContent = "Analyzing…";
+    const result = analyze({ ip, geoData, client: signals });
+    render(result);
+    statusEl.textContent = "Done";
+  } catch (err) {
+    showError(err.message);
+    statusEl.textContent = "Error";
+  } finally {
+    setLoading(false);
+  }
+});
+
+myIpBtn.addEventListener("click", () => {
+  ipInput.value = "";
+  if (form.requestSubmit) form.requestSubmit();
+  else form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+});
+
+startBehaviorTracking();
+statusEl.textContent = "Ready · single-file build";
 </script>
 </body>
 </html>
