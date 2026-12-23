@@ -1,209 +1,203 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>DeviceTruth — Is This a Real iOS / Android Device?</title>
-<meta name="description" content="Detect real iOS & Android devices vs simulators, emulators and anti-detect browsers like Dolphin Anty, GoLogin & Multilogin.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Session risk check</title>
 <style>
-:root{--bg:#07090f;--card:#10141f;--card2:#151b2b;--line:#232c44;--txt:#eef1ff;--mut:#9aa4c0;--green:#22e584;--lime:#a3e635;--amber:#fbbf24;--red:#fb7185;--blue:#38bdf8;--violet:#a78bfa}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#1e2a55 0%,transparent 60%),radial-gradient(800px 500px at 90% 0%,#3b1455 0%,transparent 55%),var(--bg);color:var(--txt)}
-a{color:var(--blue)}header{max-width:1180px;margin:auto;padding:22px 20px;display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:900;font-size:22px;letter-spacing:-.5px}.logo span{color:var(--green)}
-.pill{border:1px solid var(--line);background:#ffffff10;padding:7px 12px;border-radius:99px;font-size:13px;color:var(--mut)}
-main{max-width:1180px;margin:auto;padding:0 20px 60px}
-.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;margin-top:8px}
-@media(max-width:820px){.hero{grid-template-columns:1fr}}
-.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:24px}
-h1{font-size:clamp(34px,5vw,58px);line-height:.95;margin:0 0 14px;letter-spacing:-1.5px}
-h1 em{font-style:normal;background:linear-gradient(90deg,var(--green),var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{color:var(--mut);line-height:1.6;font-size:16px}
-.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:13px 18px;font-weight:800;cursor:pointer;font-size:15px}
-.btn-p{background:var(--green);color:#04120a}.btn-g{background:#ffffff12;color:var(--txt);border:1px solid var(--line)}
-.gaugeWrap{display:flex;flex-direction:column;align-items:center;text-align:center}
-.gauge{position:relative;width:220px;height:220px}
-.gauge svg{transform:rotate(-90deg)} .track{stroke:#222b45}.bar{stroke:url(#grad);stroke-linecap:round;transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
-.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.center b{font-size:52px;line-height:1}.center small{color:var(--mut);letter-spacing:.15em;font-size:11px;text-transform:uppercase}
-.verdict{margin-top:14px;padding:10px 16px;border-radius:99px;font-weight:900;letter-spacing:.05em}
-.v-real{background:#22e58422;color:var(--green);border:1px solid #22e58455}.v-susp{background:#fbbf2422;color:var(--amber);border:1px solid #fbbf2455}.v-fake{background:#fb718522;color:var(--red);border:1px solid #fb718555}
-.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:16px;text-align:left}
-.meta div{background:#ffffff08;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.meta small{color:var(--mut);display:block;font-size:11px;text-transform:uppercase;letter-spacing:.1em}.meta b{font-size:14px}
-.bars{display:grid;gap:14px;margin-top:18px}
-.barRow small{display:flex;justify-content:space-between;color:var(--mut);margin-bottom:6px}.barRow small b{color:var(--txt)}
-.track2{height:9px;background:#222b45;border-radius:99px;overflow:hidden}.fill{height:100%;border-radius:99px;transition:width 1s}
-section{margin-top:28px}h2{font-size:22px;margin:0 0 6px} .sub{color:var(--mut);line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-top:16px}
-.check{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-.check h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.badge{font-size:11px;font-weight:900;padding:5px 9px;border-radius:99px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
-.pass{background:#22e5841f;color:var(--green);border:1px solid #22e58444}.warn{background:#fbbf241f;color:var(--amber);border:1px solid #fbbf2444}.fail{background:#fb71851f;color:var(--red);border:1px solid #fb718544}.info{background:#38bdf81f;color:var(--blue);border:1px solid #38bdf844}
-.check .val{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#0006;padding:10px;border-radius:10px;word-break:break-all;line-height:1.5;color:#dbeafe}
-.check p{color:var(--mut);font-size:13.5px;line-height:1.55;margin:10px 0 0}.check small{color:var(--mut)}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.08em}td{font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all}
-.touch{height:130px;border:2px dashed #38bdf866;border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut);background:#38bdf80d;user-select:none}
-.note{border-left:4px solid var(--amber);padding:14px 16px;background:#fbbf240d;border-radius:0 12px 12px 0;color:var(--mut);line-height:1.6}
-footer{color:var(--mut);text-align:center;padding:30px;font-size:13px}
+:root{color-scheme:light;--bg:#eef2f4;--card:#fff;--ink:#14262f;--mute:#5b707b;--line:#cdd8de;--ok:#167a5b;--warn:#a96800;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1d25;--card:#172a34;--ink:#e6eef2;--mute:#93a9b5;--line:#2c4451;--ok:#4ccfa0;--warn:#f0b04a;--bad:#ff7b72}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:880px;margin:auto;padding:20px 16px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:28px 0 8px}
+#verdict{margin-top:14px;padding:16px;background:var(--card);border-left:8px solid var(--c,var(--line))}
+#score{font-size:2.6rem;font-weight:700;color:var(--c)}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+td:last-child{text-align:right;white-space:nowrap}
+.hit{color:var(--bad);font-weight:600}.clear{color:var(--ok)}.na{color:var(--warn)}
+small{color:var(--mute);display:block}
+form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+input,button{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button{cursor:pointer;font-weight:600}
+pre{background:var(--card);padding:12px;overflow:auto;font-size:12px}
 </style>
 </head>
 <body>
-<header><div class="logo">🛡️ Device<span>Truth</span></div><div class="pill">100% client-side • No server • No tracking</div></header>
 <main>
-<div class="hero">
-  <div class="card">
-    <h1>Is this a <em>real</em> phone — or a fake one?</h1>
-    <p class="lead">One scan checks your browser for the fingerprints of <b style="color:#fff">iOS Simulator, Android Emulator, Headless Chrome, Puppeteer / Selenium</b> and anti-detect browsers like <b style="color:#fff">Dolphin Anty, GoLogin, Multilogin, AdsPower &amp; Incogniton</b>.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">
-      <button class="btn btn-p" onclick="runScan()">↻ Re-run scan</button>
-      <button class="btn btn-g" onclick="copyReport()">📋 Copy JSON report</button>
-      <button class="btn btn-g" onclick="downloadReport()">⬇ Download report</button>
-    </div>
-    <p class="sub" style="margin-top:16px">⚠️ Browser-only detection is a strong heuristic, not proof. A perfect anti-detect profile can fool any website — only native <b>Apple App Attest / Play Integrity</b> is cryptographic proof.</p>
-  </div>
-  <div class="card gaugeWrap">
-    <div class="gauge">
-      <svg width="220" height="220" viewBox="0 0 220 220">
-        <defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22e584"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#a78bfa"/></linearGradient></defs>
-        <circle class="track" cx="110" cy="110" r="92" fill="none" stroke-width="14"/>
-        <circle id="gaugeBar" class="bar" cx="110" cy="110" r="92" fill="none" stroke-width="14" stroke-dasharray="578.03" stroke-dashoffset="578.03"/>
-      </svg>
-      <div class="center"><b id="scoreNum">–</b><small>Real-device score</small></div>
-    </div>
-    <div id="verdict" class="verdict v-susp">SCANNING…</div>
-    <div class="meta">
-      <div><small>Detected OS</small><b id="mOS">–</b></div>
-      <div><small>Device / Model</small><b id="mModel">–</b></div>
-      <div><small>Browser</small><b id="mBrowser">–</b></div>
-      <div><small>Screen</small><b id="mScreen">–</b></div>
-    </div>
-  </div>
-</div>
+<h1>Session risk check</h1>
+<small>Client-side signals only. A bank server must verify before acting on them.</small>
+<div id="verdict" aria-live="polite"><span id="score">…</span><span> / 100 real-device trust</span><br><b id="label">Checking</b>
+<div id="sub"></div></div>
+<button id="motion" hidden>Run motion sensor test</button>
 
-<div class="card" style="margin-top:22px">
-  <h2>Likelihood breakdown</h2><p class="sub">Higher = more likely. Anti-detect &amp; simulator scores are independent — a profile can be both.</p>
-  <div class="bars">
-    <div class="barRow"><small><span>🟢 Real physical device</span><b id="bRealT">–</b></small><div class="track2"><div id="bReal" class="fill" style="background:var(--green);width:0%"></div></div></div>
-    <div class="barRow"><small><span>🟠 Simulator / Emulator (Xcode, Android Studio, BlueStacks…)</span><b id="bSimT">–</b></small><div class="track2"><div id="bSim" class="fill" style="background:var(--amber);width:0%"></div></div></div>
-    <div class="barRow"><small><span>🔴 Anti-detect browser / spoofed profile</span><b id="bAntiT">–</b></small><div class="track2"><div id="bAnti" class="fill" style="background:var(--red);width:0%"></div></div></div>
-    <div class="barRow"><small><span>🤖 Automation / Headless (Puppeteer, Selenium, Playwright)</span><b id="bAutoT">–</b></small><div class="track2"><div id="bAuto" class="fill" style="background:var(--violet);width:0%"></div></div></div>
-  </div>
-</div>
+<h2>Device</h2><table id="dev"></table>
+<h2>VPN and proxy</h2><table id="net"></table>
 
-<section><h2>🔍 Detailed checks <span id="checkCount" style="color:var(--mut);font-size:15px"></span></h2><p class="sub">Each check is weighted. Failures in GPU, Client Hints and touch are the hardest for anti-detect tools to fake consistently.</p><div id="grid" class="grid"></div></section>
-
-<section><h2>👆 Touch test — prove it with your finger</h2><p class="sub">Mouse clicks don't count. Tap / drag inside the box, and try two-finger touch on a real phone.</p>
-<div class="touch" id="touchBox"><div><b style="color:#fff;font-size:18px">Touch here</b><br>Real phones report <code>pointerType: touch</code> &amp; multiple touch points.<br><span id="touchResult">No touch yet</span></div></div>
-<div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-g" onclick="requestMotion()">📡 Request motion / orientation permission (iOS 13+)</button><span id="motionResult" class="pill">Sensors not requested</span></div>
-</section>
-
-<section><h2>🧬 Fingerprints &amp; raw data</h2><p class="sub">Anti-detect browsers usually change these per profile. Compare two profiles — identical canvas/audio hashes with different UAs is a giveaway.</p>
-<div class="card" style="margin-top:14px;padding:0;overflow:auto"><table id="rawTable"></table></div>
-</section>
-
-<section><h2>What anti-detect browsers spoof (and what they miss)</h2><div class="grid">
-<div class="check"><h3>Dolphin Anty / GoLogin / Multilogin <span class="badge info">Tools</span></h3><p>Spoof UA, timezone, language, canvas, WebGL, fonts &amp; screen. They often miss: inconsistent <b>Client Hints vs UA</b>, <b>SwiftShader / ANGLE</b> GPU on Linux profiles, 0 plugins with a desktop UA, and <b>DPR = 1</b> on a “retina” phone.</p></div>
-<div class="check"><h3>iOS Simulator <span class="badge warn">Xcode</span></h3><p>Runs on Mac: <b>MacIntel + touch</b>, Apple GPU, SF fonts — looks real. Giveaways: no real battery / cell, WebGL vendor <b>Apple M-series</b> with an iPhone UA, and <code>window.webkit</code> quirks.</p></div>
-<div class="check"><h3>Android Emulator <span class="badge warn">Studio</span></h3><p>UA contains <b>sdk_gphone</b>, <b>Emulator</b> or x86. GPU is usually <b>SwiftShader / ANGLE Vulkan</b>, fonts are generic, and hardwareConcurrency is often 4 with no real sensors.</p></div>
-<div class="check"><h3>Headless / Puppeteer <span class="badge fail">Automation</span></h3><p><b>navigator.webdriver = true</b>, HeadlessChrome UA, 0 plugins, no battery, tiny screen, and a <code>debugger</code> timing spike when CDP is attached.</p></div>
-</div></section>
-
-<div class="note"><b style="color:#fff">Limitations:</b> This page runs entirely in the browser. A top-tier anti-detect profile (AdsPower / Dolphin with a real GPU) can score 85+ — that does <i>not</i> prove a physical device. For banking / fraud decisions, pair this with server-side checks and native attestation.</div>
+<h2>Report</h2>
+<pre id="json"></pre>
 </main>
-<footer>DeviceTruth • Built for demos &amp; fraud heuristics • Open the same page on your phone, in Xcode Simulator, Android Studio and Dolphin Anty to compare scores.</footer>
-
 <script>
-let REPORT={checks:[],score:0};
-const $=id=>document.getElementById(id);
-function hash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return h.toString(16).padStart(8,'0')}
-function canvasHash(){const c=document.createElement('canvas');c.width=240;c.height=60;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,240,60);x.font='16px Arial';x.fillStyle='#000';x.fillText('DeviceTruth 🛡️ 1234567890',10,30);return hash(c.toDataURL())}
-function webglInfo(){try{const c=document.createElement('canvas');const gl=c.getContext('webgl')||c.getContext('experimental-webgl');if(!gl)return{};const ext=gl.getExtension('WEBGL_debug_renderer_info');return{vendor:ext?gl.getParameter(ext.UNMASKED_VENDOR_WEBGL):gl.getParameter(gl.VENDOR),renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),extensions:(gl.getParameter(gl.EXTENSIONS)||[]).length,version:gl.getParameter(gl.VERSION)}}catch(e){return{error:String(e)}}}
-function detectFonts(){const base=['monospace','sans-serif'];const test=document.createElement('span');test.style.fontFamily='monospace';test.textContent='mmmmmmmmmmWWWWWWWWWW';document.body.appendChild(test);const w0=test.offsetWidth;const fonts=['-apple-system','SF Pro Text','Roboto','Helvetica Neue','Arial','Segoe UI','SamsungOne','Noto Sans','Verdana','Times New Roman','Courier New'];const found=[];for(const f of fonts){test.style.fontFamily=`"${f}", monospace`;if(test.offsetWidth!==w0)found.push(f)}test.remove();return found}
-function timingSpike(){const t0=performance.now();let x=0;for(let i=0;i<200000;i++)x+=Math.sqrt(i);debugger;const t1=performance.now();for(let i=0;i<200000;i++)x+=Math.sqrt(i);const t2=performance.now();return{withDebugger:+(t1-t0).toFixed(1),without:+(t2-t1).toFixed(1)}}
-function add(cat,name,value,status,detail,w){REPORT.checks.push({category:cat,name,value,status,detail,weight:w});return {name,value,status,detail,cat,w}}
+const report = {dev:{}, net:{}};
+const $ = id => document.getElementById(id);
 
-async function runScan(){
-  REPORT={checks:[],score:0}; $('grid').innerHTML='';
-  const ua=navigator.userAgent;
-  const isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  const isAndroid=/Android/.test(ua);
-  const isMobile=isIOS||isAndroid;
-  const gl=webglInfo(), fonts=detectFonts(), chash=canvasHash();
-  let hints={}; try{if(navigator.userAgentData){hints=await navigator.userAgentData.getHighEntropyValues(['architecture','bitness','model','platform','platformVersion','mobile','wow64','fullVersionList']);}}catch(e){}
-  const simRe=/Simulator|sdk_gphone|Emulator|Android SDK built for x86|generic_arm64|google_sdk|Genymotion|BlueStacks|LDPlayer|Nox|MuMu|MEmu/i;
-  const checks=[];
-  // OS / UA
-  checks.push(add('OS','User-Agent OS',ua, simRe.test(ua)?'fail':(isMobile?'pass':'info'), simRe.test(ua)?'UA contains a known simulator/emulator token.':'No simulator token in UA. Anti-detect tools can rewrite this easily — check Client Hints below.', simRe.test(ua)?-18:6));
-  checks.push(add('OS','Client Hints (userAgentData)', JSON.stringify(hints,null,1), hints.model||hints.platform?'pass':(isMobile?'warn':'info'), hints.mobile===true&&!isMobile?'mobile=true but UA looks desktop — mismatch.':(hints.model?`Model reported: ${hints.model}`:'No Client Hints API (Safari / old browser). Expected on real iOS Safari.'), hints.model?-4:4));
-  checks.push(add('OS','UA ↔ Client Hints consistency', `UA mobile=${isMobile} • hints.mobile=${hints.mobile}`, (hints.mobile!==undefined&&hints.mobile!==isMobile)?'fail':'pass', 'Anti-detect profiles often set one and forget the other.', (hints.mobile!==undefined&&hints.mobile!==isMobile)?-14:8));
-  checks.push(add('Automation','navigator.webdriver', String(navigator.webdriver), navigator.webdriver?'fail':'pass', navigator.webdriver?'Selenium / Puppeteer / Playwright flag. Real browsers are false.':'Not flagged as automated.', navigator.webdriver?-20:6));
-  const autoGlobals=['__webdriver_script_fn','__driver_uname','_Selenium_IDE_Browser','domAutomation','callPhantom','__playwright_binding__'].filter(k=>window[k]||document[k]);
-  checks.push(add('Automation','Automation globals', autoGlobals.join(', ')||'none found', autoGlobals.length?'fail':'pass', 'Leftover automation hooks.', autoGlobals.length?-12:5));
-  const headless=/HeadlessChrome/.test(ua)||window.outerHeight===0;
-  checks.push(add('Automation','Headless Chrome', headless?ua:'not detected', headless?'fail':'pass', 'Headless UA / zero outer window.', headless?-18:5));
-  const dbg=timingSpike();
-  checks.push(add('Automation','CDP debugger timing spike', `debugger=${dbg.withDebugger}ms • plain=${dbg.without}ms`, dbg.withDebugger>dbg.without*3&&dbg.withDebugger>10?'warn':'info', 'A big spike when a debugger statement runs suggests Chrome DevTools Protocol is attached (Puppeteer/Playwright). Weak signal alone.', dbg.withDebugger>dbg.without*3?-6:2));
-  // Touch / screen
-  checks.push(add('Touch','maxTouchPoints', String(navigator.maxTouchPoints), isMobile?(navigator.maxTouchPoints>=5?'pass':'fail'):(navigator.maxTouchPoints>1?'warn':'info'), isMobile&&navigator.maxTouchPoints<5?'A real phone should report ≥5 touch points. 0-2 = spoofed / desktop profile.':(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'MacIntel + touch usually means a real iPad — or the iOS Simulator.':'Desktop: no touch expected.'), isMobile?(navigator.maxTouchPoints>=5?10:-16):2));
-  checks.push(add('Touch','Pointer type', matchMedia('(pointer: coarse)').matches?'coarse (touch)':matchMedia('(pointer: fine)').matches?'fine (mouse)':'unknown', isMobile?(matchMedia('(pointer: coarse)').matches?'pass':'fail'):'info', 'Real phones are coarse-pointer. Anti-detect desktop profiles on a phone UA often report fine.', isMobile?(matchMedia('(pointer: coarse)').matches?8:-12):2));
-  checks.push(add('Screen','Screen & pixel ratio', `${screen.width}×${screen.height} • DPR ${devicePixelRatio} • depth ${screen.colorDepth}`, isMobile&&devicePixelRatio<=1?'fail':'pass', isMobile&&devicePixelRatio<=1?'DPR 1 on a phone UA — almost never a real retina phone.':`Real phones are usually DPR 2–4.`, isMobile&&devicePixelRatio<=1?-14:7));
-  checks.push(add('Screen','P3 wide-gamut (iPhone Pro / modern Android)', matchMedia('(color-gamut: p3)').matches?'p3 supported':'sRGB only', isIOS?(matchMedia('(color-gamut: p3)').matches?'pass':'warn'):'info', 'Many iPhones support P3. sRGB-only can be a spoofed profile (not proof).', 4));
-  // GPU
-  const renderer=gl.renderer||'';
-  const swift=/SwiftShader|llvmpipe|softpipe/i.test(renderer);
-  checks.push(add('GPU','WebGL renderer (unmasked)', renderer, swift?'fail':(renderer?'pass':'info'), swift?'Software renderer = emulator / headless / Linux anti-detect profile. Real phones use Adreno, Mali, PowerVR or Apple GPU.':'Real hardware GPU name.', swift?-20:10));
-  checks.push(add('GPU','WebGL vendor & extensions', `${gl.vendor||'?'} • ${gl.extensions||0} extensions`, (gl.extensions||0)>=15?'pass':(gl.extensions?'warn':'info'), 'Few extensions = software / stripped WebGL context, common in anti-detect.', (gl.extensions||0)>=15?6:-5));
-  // Fingerprints
-  checks.push(add('Fingerprint','Canvas fingerprint hash', chash, 'info', 'Same browser/profile should give same hash. Compare profiles: identical hash + different UA = spoofed profile.', 0));
-  const ac=new (window.AudioContext||window.webkitAudioContext)();
-  checks.push(add('Fingerprint','AudioContext', `sampleRate=${ac.sampleRate} • baseLatency=${ac.baseLatency??'n/a'}`, ac.sampleRate===48000?'pass':'info', 'Real devices often 48000Hz. 44100 is common in emulators / some anti-detect defaults.', ac.sampleRate===48000?5:0));
-  checks.push(add('Fingerprint','Fonts detected', `${fonts.length} found: ${fonts.join(', ')||'none'}`, fonts.length>=4?'pass':(fonts.length>=2?'warn':'fail'), isIOS&&!fonts.some(f=>/apple|SF|Helvetica/i.test(f))?'No Apple fonts on an iOS UA — spoofed.':isAndroid&&!fonts.some(f=>/Roboto|Noto|Samsung/i.test(f))?'No Android fonts on an Android UA.':'Anti-detect browsers often expose only 2–3 generic fonts.', fonts.length>=4?8:-10));
-  // Hardware / APIs
-  checks.push(add('Hardware','CPU cores (hardwareConcurrency)', String(navigator.hardwareConcurrency||'unknown'), [6,8].includes(navigator.hardwareConcurrency)?'pass':(navigator.hardwareConcurrency?'info':'warn'), 'Real iPhones: 6 cores. Android: 4–10. Generic “4” everywhere is a common anti-detect default.', 3));
-  checks.push(add('Hardware','deviceMemory (Chrome Android only)', navigator.deviceMemory?navigator.deviceMemory+' GB':'undefined', isAndroid&&!navigator.deviceMemory?'warn':'info', 'Expected undefined on iOS Safari and Firefox.', 2));
-  let batt='API absent'; try{const b=await navigator.getBattery(); batt=`${Math.round(b.level*100)}% • charging=${b.charging}`;}catch(e){}
-  checks.push(add('Hardware','Battery API', batt, isMobile&&/absent/.test(batt)?'warn':'pass', 'Real phones expose battery in Chrome. iOS Safari hides it (expected).', 4));
-  checks.push(add('Network','Connection API', navigator.connection?`${navigator.connection.effectiveType||'?'} • RTT ${navigator.connection.rtt}ms`:'absent', navigator.connection?'pass':'info', 'Missing connection API on a Chrome mobile profile is suspicious.', 3));
-  const voices=await new Promise(r=>{try{speechSynthesis.getVoices();setTimeout(()=>r(speechSynthesis.getVoices().length),300)}catch(e){r(0)}});
-  checks.push(add('Hardware','Speech synthesis voices', String(voices), voices>=5?'pass':(voices===0?'warn':'info'), 'Real iOS/Android have many system voices. Anti-detect often reports 0–2.', voices>=5?6:-4));
-  checks.push(add('Identity','Plugins / MIME types', `${navigator.plugins.length} plugins • ${navigator.mimeTypes.length} mime`, (!isMobile&&navigator.plugins.length===0)?'warn':'pass', 'Desktop Chrome should have PDF plugins. Mobile browsers legitimately have 0.', !isMobile&&!navigator.plugins.length?-6:4));
-  checks.push(add('Identity','Languages & timezone', `${(navigator.languages||[navigator.language]).join(', ')} • ${Intl.DateTimeFormat().resolvedOptions().timeZone}`, (navigator.languages||[]).length===1?'warn':'pass', 'Single en-US + a mismatched timezone is the classic anti-detect default.', 2));
-  checks.push(add('Identity','Vendor', navigator.vendor||'(none)', ['Apple Computer Inc.','Google Inc.'].includes(navigator.vendor)?'pass':'info', 'Should match UA family.', 3));
-  checks.push(add('iOS/Android','Platform string', navigator.platform, isIOS&&navigator.platform==='MacIntel'?'warn':(isAndroid&&/Linux/.test(navigator.platform)?'pass':'info'), 'iPad (real or Simulator) reports MacIntel. Android reports Linux armv8l / Linux aarch64.', 3));
-  checks.push(add('iOS/Android','Orientation API', navigator.orientation!==undefined||screen.orientation?`angle=${screen.orientation?.angle??navigator.orientation}`:'absent', 'info', 'Present on most real mobile browsers.', 2));
-
-  // Score
-  let score=52; checks.forEach(c=>score+=c.w); score=Math.max(2,Math.min(98,score));
-  const simHits=checks.filter(c=>c.status==='fail'&&/Simulator|Emulator|SwiftShader|sdk_gphone/i.test(c.value+c.detail)).length;
-  const antiHits=checks.filter(c=>['Fingerprint','Screen','Identity'].includes(c.cat)&&c.status!=='pass').length + (simRe.test(ua)?1:0);
-  const simScore=Math.min(97, Math.max(3, simHits*22 + (swift?35:0) + (simRe.test(ua)?30:0)));
-  const antiScore=Math.min(97, Math.max(3, antiHits*11 + (navigator.plugins.length===0&&!isMobile?12:0) + (fonts.length<3?15:0)));
-  const autoScore=Math.min(97, Math.max(3, (navigator.webdriver?55:0)+(headless?35:0)+(autoGlobals.length*10)+(dbg.withDebugger>dbg.without*3?15:0)));
-  REPORT={checks,score,simScore,antiScore,autoScore,hints,gl,fonts,canvasHash:chash,ua};
-  // Render
-  $('grid').innerHTML=checks.map(c=>`<div class="check"><h3>${c.name} <span class="badge ${c.status}">${c.status}</span></h3><small style="text-transform:uppercase;letter-spacing:.08em">${c.cat} • weight ${c.w>0?'+':''}${c.w}</small><div class="val" style="margin-top:8px">${String(c.value).replace(/</g,'&lt;')}</div><p>${c.detail}</p></div>`).join('');
-  $('checkCount').textContent=`— ${checks.length} checks`;
-  const circ=578.03; $('gaugeBar').style.strokeDashoffset=circ*(1-score/100); $('scoreNum').textContent=score;
-  let verdict,cls;
-  if(simScore>=55){verdict='🖥️ SIMULATOR / EMULATOR';cls='v-fake'}
-  else if(autoScore>=50){verdict='🤖 AUTOMATION / HEADLESS';cls='v-fake'}
-  else if(antiScore>=55&&score<65){verdict='🎭 ANTI-DETECT LIKELY';cls='v-fake'}
-  else if(score>=78){verdict='✅ REAL DEVICE — LIKELY';cls='v-real'}
-  else if(score>=62){verdict='⚠️ LIKELY REAL, SOME WARNINGS';cls='v-susp'}
-  else{verdict='⚠️ SUSPICIOUS PROFILE';cls='v-susp'}
-  const v=$('verdict'); v.textContent=verdict; v.className='verdict '+cls;
-  $('bReal').style.width=score+'%'; $('bSim').style.width=simScore+'%'; $('bAnti').style.width=antiScore+'%'; $('bAuto').style.width=autoScore+'%';
-  $('bRealT').textContent=score+'%'; $('bSimT').textContent=simScore+'%'; $('bAntiT').textContent=antiScore+'%'; $('bAutoT').textContent=autoScore+'%';
-  $('mOS').textContent=isIOS?'iOS / iPadOS':isAndroid?'Android':'Desktop / Other';
-  $('mModel').textContent=hints.model||(isIOS?'iPhone/iPad (UA)':isAndroid?'Android device (UA)':'—');
-  $('mBrowser').textContent=/Edg\//.test(ua)?'Edge':/OPR|Opera/.test(ua)?'Opera':/CriOS/.test(ua)?'Chrome iOS':/FxiOS/.test(ua)?'Firefox iOS':/Safari/.test(ua)&&!/Chrome/.test(ua)?'Safari':'Chrome';
-  $('mScreen').textContent=`${screen.width}×${screen.height} @${devicePixelRatio}x`;
-  const rows=[['User-Agent',ua],['Platform',navigator.platform],['maxTouchPoints',navigator.maxTouchPoints],['hardwareConcurrency',navigator.hardwareConcurrency],['deviceMemory',navigator.deviceMemory??'undefined'],['Languages',(navigator.languages||[]).join(', ')],['Timezone',Intl.DateTimeFormat().resolvedOptions().timeZone],['WebGL renderer',gl.renderer||''],['WebGL vendor',gl.vendor||''],['Canvas hash',chash],['Fonts',fonts.join(', ')],['Client Hints',JSON.stringify(hints)]];
-  $('rawTable').innerHTML='<tr><th>Property</th><th>Value</th></tr>'+rows.map(r=>`<tr><td>${r[0]}</td><td>${String(r[1]).replace(/</g,'&lt;')}</td></tr>`).join('');
+// state: true = risk, false = passed, null = could not check, "na" = does not apply
+function add(group, key, name, state, detail, weight){
+  report[group][key] = {name, state, detail:String(detail), points: state === true ? weight : 0};
+  render();
 }
-function copyReport(){navigator.clipboard.writeText(JSON.stringify(REPORT,null,2));alert('JSON report copied!')}
-function downloadReport(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(REPORT,null,2)],{type:'application/json'}));a.download='devicetruth-report.json';a.click()}
-document.getElementById('touchBox').addEventListener('pointerdown',e=>{$('touchResult').innerHTML=`✅ <b style="color:#fff">${e.pointerType}</b> • x=${Math.round(e.clientX)} y=${Math.round(e.clientY)} • pressure=${e.pressure} • isPrimary=${e.isPrimary}`;});
-async function requestMotion(){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();$('motionResult').textContent='Permission: '+r;}}catch(e){$('motionResult').textContent='Not supported / error: '+e.message}}
-runScan();
+function render(){
+  for (const g of ['dev','net']){
+    $(g).replaceChildren(...Object.values(report[g]).map(r => {
+      const tr = document.createElement('tr'), a = tr.insertCell(), b = tr.insertCell();
+      a.textContent = r.name;
+      const s = document.createElement('small'); s.textContent = r.detail; a.append(s);
+      b.textContent = r.state === null ? 'Unknown' : r.state === 'na' ? 'N/A' : r.state ? '-' + r.points : 'Pass';
+      b.className = r.state === null || r.state === 'na' ? 'na' : r.state ? 'hit' : 'clear';
+      return tr;
+    }));
+  }
+  const all = Object.values(report).flatMap(Object.values);
+  const trust = list => Math.max(0, 100 - list.reduce((n,r) => n + r.points, 0));
+  const score = trust(all);
+  const unknown = all.filter(r => r.state === null).length;
+  const [label, c] = score <= 40 ? ['Likely not a real or clean device','--bad']
+    : score <= 70 ? ['Suspicious: verify further','--warn']
+    : ['Looks like a real device','--ok'];
+  $('score').textContent = score;
+  $('label').textContent = label;
+  $('sub').textContent = `Device ${trust(Object.values(report.dev))}/100, network ${trust(Object.values(report.net))}/100. Passed ${all.filter(r => r.state === false).length}, failed ${all.filter(r => r.state === true).length}, unknown ${unknown}.`;
+  $('verdict').style.setProperty('--c', `var(${c})`);
+  $('json').textContent = JSON.stringify({score, ...report}, null, 2);
+}
+
+// Device
+const ua = navigator.userAgent;
+const iosUA = /iPhone|iPad|iPod/.test(ua), mobile = iosUA || /Android/.test(ua);
+const gl = document.createElement('canvas').getContext('webgl');
+const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+const gpu = gl ? String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : '';
+
+add('dev','auto','Automation flag', navigator.webdriver || /Headless/i.test(ua), `webdriver=${navigator.webdriver}`, 50);
+add('dev','vgpu','Virtual or software GPU', gpu ? /swiftshader|llvmpipe|softpipe|virtualbox|vmware|parallels|virgl|android emulator|paravirtual|basic render/i.test(gpu) : null, gpu || 'WebGL unavailable', 40);
+add('dev','gpuua','Desktop GPU behind a mobile user agent', !mobile ? 'na' : gpu ? /nvidia|geforce|radeon|intel|apple m\d/i.test(gpu) : null, gpu || 'WebGL unavailable', 35);
+add('dev','plat','Platform contradicts user agent', iosUA && /Mac|Win/.test(navigator.platform), `platform=${navigator.platform}`, 35);
+add('dev','touch','Mobile user agent without touch', mobile ? !navigator.maxTouchPoints : 'na', `touch points=${navigator.maxTouchPoints}`, 30);
+add('dev','sdk','Emulator build name', /sdk_gphone|Android SDK built for|google_sdk|Emulator/i.test(ua), ua, 50);
+if (navigator.userAgentData?.getHighEntropyValues)
+  navigator.userAgentData.getHighEntropyValues(['model']).then(v =>
+    add('dev','model','Emulator device model', /sdk|emulator/i.test(v.model), v.model || 'no model reported', 50)).catch(()=>{});
+
+// Deeper device checks
+const onMobile = v => mobile ? v : 'na';
+add('dev','pointer','No coarse (finger) pointer', onMobile(!matchMedia('(pointer:coarse)').matches), 'pointer media query', 20);
+const short = Math.min(screen.width, screen.height);
+add('dev','screen','Implausible phone or tablet screen', onMobile(short < 300 || short > 1100 || devicePixelRatio < 1.5), `${screen.width}x${screen.height} @${devicePixelRatio}`, 15);
+const cores = navigator.hardwareConcurrency, mem = navigator.deviceMemory;
+add('dev','cpu','Very few CPU cores', cores ? cores <= 2 : null, cores || 'not reported', 10);
+add('dev','ram','Very little memory', mem ? mem <= 2 : null, mem ? mem + ' GB (rounded by browser)' : 'not reported', 10);
+add('dev','lang','No language list', !navigator.languages?.length, navigator.languages?.join(', '), 15);
+const bots = Object.keys(window).filter(k => /^(cdc_|\$cdc_|__playwright|__pw|__puppeteer|_phantom|callPhantom|__nightmare|domAutomation|_selenium)/.test(k));
+add('dev','bot','Automation framework globals', bots.length > 0, bots.join(', ') || 'none found', 50);
+const fns = [Function.prototype.toString, HTMLCanvasElement.prototype.toDataURL, HTMLCanvasElement.prototype.getContext, CanvasRenderingContext2D.prototype.getImageData, window.WebGLRenderingContext?.prototype.getParameter].filter(Boolean);
+const patched = fns.filter(fn => !/\[native code\]/.test(Function.prototype.toString.call(fn))).map(fn => fn.name);
+const own = Object.getOwnPropertyNames(navigator);
+add('dev','hook','Browser APIs overridden (spoofing)', patched.length + own.length > 0, [...patched, ...own].join(', ') || 'native', 30);
+const cv = document.createElement('canvas'); cv.width = cv.height = 16;
+const cx = cv.getContext('2d', {willReadFrequently:true});
+if (cx){
+  cx.fillStyle = '#336699'; cx.fillRect(0,0,16,16);
+  const noisy = cx.getImageData(0,0,16,16).data.some((v,i) => Math.abs(v - [51,102,153,255][i % 4]) > 1);
+  add('dev','canvas','Canvas noise injected', noisy, 'solid colour read-back', 25);
+} else add('dev','canvas','Canvas noise check', null, 'no 2D context', 0);
+try{
+  const url = URL.createObjectURL(new Blob(['postMessage([navigator.userAgent,navigator.platform,navigator.hardwareConcurrency,navigator.language])'], {type:'text/javascript'}));
+  const w = new Worker(url);
+  w.onmessage = e => {
+    const main = [ua, navigator.platform, cores, navigator.language];
+    const bad = ['userAgent','platform','cores','language'].filter((_,i) => e.data[i] !== main[i]);
+    add('dev','worker','Worker and page disagree', bad.length > 0, bad.join(', ') || 'consistent', 30); w.terminate();
+  };
+  w.onerror = () => add('dev','worker','Worker consistency', null, 'worker blocked', 0);
+  w.postMessage(0);
+}catch(e){ add('dev','worker','Worker consistency', null, e.message, 0); }
+if (navigator.mediaDevices?.enumerateDevices)
+  navigator.mediaDevices.enumerateDevices().then(list =>
+    add('dev','cam','No camera on a mobile device', onMobile(!list.some(d => d.kind === 'videoinput')), list.map(d => d.kind).join(', ') || 'none listed', 20))
+    .catch(e => add('dev','cam','Camera presence', null, e.message, 0));
+else add('dev','cam','Camera presence', null, 'API unavailable (needs localhost or HTTPS)', 0);
+if (navigator.getBattery)
+  navigator.getBattery().then(b => add('dev','bat','Battery fixed at 100% and charging', onMobile(b.charging && b.level === 1), `${Math.round(b.level*100)}%, charging=${b.charging}`, 10)).catch(()=>{});
+else add('dev','bat','Battery status', null, 'not exposed by this browser', 0);
+
+// Motion: a real handheld sensor always has some noise
+function motionTest(){
+  const seen = [];
+  const read = e => { const a = e.accelerationIncludingGravity; if (a?.x != null) seen.push(`${a.x},${a.y},${a.z}`); };
+  addEventListener('devicemotion', read);
+  add('dev','motion','Motion sensor', null, 'sampling for 3 s', 0);
+  setTimeout(() => {
+    removeEventListener('devicemotion', read);
+    const distinct = new Set(seen).size;
+    add('dev','motion','Missing or frozen motion sensor', distinct < 3, `${seen.length} samples, ${distinct} distinct`, 30);
+  }, 3000);
+}
+if (!mobile) add('dev','motion','Motion sensor', 'na', 'mobile only', 0);
+else if (typeof DeviceMotionEvent?.requestPermission === 'function'){
+  add('dev','motion','Motion sensor', null, 'tap the button to test', 0);
+  $('motion').hidden = false;
+  $('motion').onclick = async () => {
+    try{
+      if (await DeviceMotionEvent.requestPermission() === 'granted') motionTest();
+      else add('dev','motion','Motion sensor', null, 'permission denied', 0);
+    }catch(e){ add('dev','motion','Motion sensor', null, e.message, 0); }
+  };
+} else if (window.DeviceMotionEvent) motionTest();
+else add('dev','motion','Motion sensor', null, 'API unavailable', 0);
+
+// Network
+async function publicIPviaSTUN(){
+  const pc = new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  const ips = new Set();
+  pc.createDataChannel('x');
+  pc.onicecandidate = e => {
+    const p = e.candidate?.candidate.split(' ');
+    if (p && p[7] === 'srflx') ips.add(p[4]);
+  };
+  await pc.setLocalDescription(await pc.createOffer());
+  await new Promise(r => setTimeout(r, 3000));
+  pc.close();
+  return [...ips];
+}
+async function network(){
+  let d;
+  try{
+    const res = await fetch('https://api.ipapi.is/', {signal:AbortSignal.timeout(8000)});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    d = await res.json();
+  }catch(e){
+    add('net','api','IP reputation lookup', null, 'Failed: ' + e.message + '. Serve over localhost or HTTPS and disable blockers.', 0);
+    return;
+  }
+  const who = `${d.ip}, ${d.company?.name || 'unknown network'}, ${d.location?.country || '?'}`;
+  add('net','vpn','Known VPN', !!d.is_vpn, who, 35);
+  add('net','tor','Tor exit node', !!d.is_tor, who, 60);
+  add('net','proxy','Known proxy', !!d.is_proxy, who, 35);
+  add('net','dc','Datacenter IP', !!d.is_datacenter, who, 20);
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone, iptz = d.location?.timezone;
+  const offset = z => new Date().toLocaleString('en-US',{timeZone:z});
+  let diff = null;
+  try{ if (iptz) diff = offset(tz) !== offset(iptz); }catch{}
+  add('net','tz','Device and IP time zones differ', diff, `device ${tz}, IP ${iptz || 'unknown'}`, 20);
+  try{
+    const v6 = d.ip.includes(':');
+    const same = (await publicIPviaSTUN()).filter(ip => ip.includes(':') === v6);
+    add('net','rtc','WebRTC address differs from web address', same.length ? !same.includes(d.ip) : null, same.join(', ') || 'no comparable address', 30);
+  }catch(e){ add('net','rtc','WebRTC address check', null, e.message, 0); }
+}
+network();
+
 </script>
-</body></html>
+</body>
+</html>
